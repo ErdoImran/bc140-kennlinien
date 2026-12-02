@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BC 140 – Kennlinien messen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#14222e;--mute:#5a6b78;--line:#c9d6de;--grid:#dde7ed;--blue:#1f5fbf;--red:#d6362b;--ok:#1d7a4d;--gold:#a06a00;--on:#fff;--meter:#e8f1d8;--meterink:#1c2b0e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171d;--card:#17222b;--ink:#e6eef3;--mute:#93a5b2;--line:#2c3d4a;--grid:#223039;--blue:#6aa5ff;--red:#ff7a6e;--ok:#5fd193;--gold:#e0b44a;--on:#0b1520;--meter:#25331a;--meterink:#d4f0b0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f171d;--card:#17222b;--ink:#e6eef3;--mute:#93a5b2;--line:#2c3d4a;--grid:#223039;--blue:#6aa5ff;--red:#ff7a6e;--ok:#5fd193;--gold:#e0b44a;--on:#0b1520;--meter:#25331a;--meterink:#d4f0b0;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+main{max-width:720px;margin:0 auto;padding:16px 14px 40px;display:grid;gap:14px}
+h1{font-size:1.35rem;margin:4px 0 0;font-weight:600}
+h2{font-size:1rem;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mute);margin:2px 0 0;font-size:.9rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+svg{display:block;width:100%;height:auto}
+.wire{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.part{stroke:var(--ink);stroke-width:2;fill:var(--card)}
+.lbl{fill:var(--ink);font:12px "IBM Plex Sans",sans-serif}.lbl.m{fill:var(--mute)}
+.val{fill:var(--blue);font:500 12px "IBM Plex Mono",monospace}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px}.row{margin-top:10px}.tabs{margin-top:10px}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p,button[aria-selected="true"],button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.meters{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.meter{background:var(--meter);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.meter small{display:block;color:var(--mute);font-size:.78rem}
+.meter b{font:500 1.5rem "IBM Plex Mono",monospace;color:var(--meterink)}
+.meter span{font-size:.85rem;color:var(--mute);margin-left:4px}
+label.sl{display:block;font-weight:600;margin:8px 0 2px}
+input[type=range]{width:100%;height:36px;accent-color:var(--blue)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;min-width:560px;width:100%;font-size:.9rem}
+th,td{border:1px solid var(--line);padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:6px}
+th button{min-height:36px;width:100%;border:0;background:transparent;font-weight:600;padding:0 4px;color:var(--ink)}
+th[scope=row] button{text-align:left;font-size:.82rem;font-weight:600}
+th.sel{background:var(--blue)}th.sel button{color:var(--on)}
+th button[aria-pressed="true"]{border-radius:0}
+td.cell{outline:2px solid var(--blue);outline-offset:-2px}
+.msg{min-height:1.4em;margin:8px 0 0;font-size:.9rem;color:var(--mute)}.msg.err{color:var(--red)}.msg.ok{color:var(--ok)}
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.params label{display:grid;gap:3px;font-size:.85rem;color:var(--mute)}
+.params input{min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.note{font-size:.85rem;color:var(--mute);margin:10px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>BC 140: Kennlinien messen</h1>
+<p class="sub">Die Schaltungen und Tabellen von deinem Arbeitsblatt zum Ausprobieren. Alle Bauteilwerte lassen sich unten ändern.</p>
+<div class="tabs" role="tablist" aria-label="Kennlinie wählen">
+<button role="tab" data-m="st" aria-selected="true">Steuerkennlinie</button>
+<button role="tab" data-m="ei" aria-selected="false">Eingangskennlinie</button>
+<button role="tab" data-m="au" aria-selected="false">Ausgangskennlinie</button>
+<button role="tab" data-m="rk" aria-selected="false">Rückwirkungskennlinie</button>
+</div>
+</header>
+
+<section aria-labelledby="h-sch">
+<h2 id="h-sch"></h2>
+<svg id="sch" viewBox="0 0 360 250" role="img" aria-label="Schaltplan der Transistorschaltung"></svg>
+<p class="note" id="hint"></p>
+</section>
+
+<section aria-labelledby="h-mes">
+<h2 id="h-mes">Messen</h2>
+<div class="meters" aria-live="polite">
+<div class="meter"><small>Basisstrom IB</small><b id="mIB">0,0</b><span>µA</span></div>
+<div class="meter"><small>Kollektorstrom IC</small><b id="mIC">0,00</b><span>mA</span></div>
+<div class="meter"><small>Basis-Emitter-Spannung UBE</small><b id="mUBE">0,000</b><span>V</span></div>
+<div class="meter"><small>Kollektor-Emitter-Spannung UCE</small><b id="mUCE">10,00</b><span>V</span></div>
+</div>
+<label class="sl" for="slider">Schleifer von P: <span id="sp">0,0 %</span></label>
+<input id="slider" type="range" min="0" max="100000" value="0" step="1">
+<div id="uWrap" hidden><label class="sl" for="us">Spannung U am Kollektor (Generator): <span id="uv">0,0 V</span></label>
+<input id="us" type="range" min="0" max="15000" value="0" step="1"></div>
+<div class="row">
+<button id="bZero">Schleifer auf 0</button>
+<button id="bAuto">Auf Zielwert einstellen</button>
+<button id="bTake" class="p">Messwert übernehmen</button>
+</div>
+<p class="msg" id="msg"></p>
+</section>
+
+<section aria-labelledby="h-tab">
+<h2 id="h-tab"></h2>
+<p class="note" style="margin:0 0 8px" id="tabhint">Spalte antippen, um den Zielwert zu wählen.</p>
+<div class="tw"><table id="tab"></table></div>
+<div class="row">
+<button id="bAll">Alle Spalten automatisch messen</button>
+<button id="bClr">Tabelle leeren</button>
+</div>
+</section>
+
+<section aria-labelledby="h-dia">
+<h2 id="h-dia"></h2>
+<svg id="dia" viewBox="0 0 340 240" role="img" aria-label="Kennlinien-Diagramm"></svg>
+<p class="note">Punkte: übernommene Messwerte. Hohler Kreis: aktueller Arbeitspunkt.</p>
+</section>
+
+<section aria-labelledby="h-quad">
+<h2 id="h-quad">Bild 2.3.7: Vierquadranten-Kennlinienfeld des BC 140</h2>
+<svg id="quad" viewBox="0 0 360 355" role="img" aria-label="Vierquadranten-Kennlinienfeld mit allen übernommenen Messwerten"></svg>
+<p class="note">Oben rechts: IC = f(UCE). Oben links: IC = f(IB). Unten links: UBE = f(IB). Unten rechts: UBE = f(UCE). Die Punkte kommen aus den Tabellen 2.3.1 bis 2.3.4, sobald du Messwerte übernommen hast.</p>
+</section>
+
+<section aria-labelledby="h-par">
+<h2 id="h-par">Bauteile ändern</h2>
+<div class="params">
+<label>U Bild 2.3.5 (V)<input id="pU" type="number" value="10" min="0" step="0.5" inputmode="decimal"></label>
+<label>U fest Bild 2.3.6 (V)<input id="pU2" type="number" value="15" min="0" step="0.5" inputmode="decimal"></label>
+<label>R1 (kΩ)<input id="pR1" type="number" value="4.7" min="0.1" step="0.1" inputmode="decimal"></label>
+<label>P (kΩ)<input id="pP" type="number" value="1" min="0.1" step="0.1" inputmode="decimal"></label>
+<label>R2 (Ω)<input id="pR2" type="number" value="10" min="0" step="1" inputmode="decimal"></label>
+<label>R3 (kΩ)<input id="pR3" type="number" value="10" min="0" step="1" inputmode="decimal"></label>
+<label>UBE bei IB = 100 µA (V)<input id="pV" type="number" value="0.629" min="0.4" max="0.9" step="0.001" inputmode="decimal"></label>
+<label>UBE-Versatz Bild 2.3.6 (V)<input id="pOff" type="number" value="0.035" min="-0.1" max="0.1" step="0.005" inputmode="decimal"></label>
+</div>
+<p class="note">Steuerkennlinie: Die Stromverstärkung stammt aus deinen Messwerten in Tabelle 2.3.1, damit stimmt sie genau mit deinen Werten überein. Eingangs-, Ausgangs- und Rückwirkungskennlinie sind Modellwerte, die am Diagramm von Bild 2.3.7 ausgerichtet sind: Knick bei kleinem UCE, Anstieg von IC mit UCE (Early-Spannung 50 V) und UBE bei Bild 2.3.6 etwa 0,035 V höher als bei Bild 2.3.5. Die Diagrammwerte sind aus einem Foto abgelesen und daher auf wenige Prozent genau. Trage bei „UBE bei IB = 100 µA“ einen selbst gemessenen Wert ein, dann passt die Kurve zu deinem Exemplar.</p>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(x,d)=>x.toFixed(d).replace('.',',');
+const num=v=>String(v).replace('.',',');
+const UT=0.02585,VA=50,TAU=0.12,HR=0.0007;
+let IS=1e-14,p={};
+/* Stromverstärkung β in Abhängigkeit von IC (mA), aus den Messwerten von Tabelle 2.3.1 */
+const M=[[0,157],[3.14,157],[6.28,157],[9.6,160],[12.98,162.25],[16.43,164.3],[20.04,167],[23.93,170.93],[27.67,172.94]];
+function beta(ic){const m=ic*1e3;let i=1;while(i<M.length-1&&m>M[i][0])i++;const a=M[i-1],b=M[i];return a[1]+(b[1]-a[1])*(m-a[0])/(b[0]-a[0])}
+function icOf(ib){let ic=157*ib;for(let i=0;i<40;i++)ic=beta(ic)*ib;return ic}
+function readPar(){
+  const g=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d},gp=(id,d)=>Math.max(g(id,d),0);
+  p={U:gp('pU',10),U2:gp('pU2',15),R1:Math.max(gp('pR1',4.7),.01)*1e3,P:Math.max(gp('pP',1),.01)*1e3,R2:gp('pR2',10),R3:gp('pR3',10)*1e3,V:Math.min(Math.max(g('pV',.629),.4),.9),off:g('pOff',.035)};
+  IS=icOf(1e-4)/Math.exp(p.V/UT);
+}
+/* Bild 2.3.5 */
+function solveA(s){
+  const up=p.R1+(1-s)*p.P,dn=Math.max(s*p.P,1e-9),vth=p.U*dn/(up+dn),rth=up*dn/(up+dn);
+  if(vth<=0)return{ib:0,ic:0,ube:0,uce:p.U};
+  const f=ib=>{const ic=icOf(ib);return vth-ib*rth-UT*Math.log(ic/IS+1)-(ib+ic)*p.R2};
+  let lo=0,hi=vth/rth;for(let i=0;i<60;i++){const m=(lo+hi)/2;f(m)>0?lo=m:hi=m}
+  const ib=(lo+hi)/2,ic=icOf(ib);
+  return{ib:ib*1e6,ic:ic*1e3,ube:UT*Math.log(ic/IS+1),uce:p.U-(ib+ic)*p.R2};
+}
+/* Bild 2.3.6: feste Spannung am Teiler, R3 in der Basisleitung, Spannung U am Kollektor */
+function solveB(s,Uc){
+  const up=p.R1+(1-s)*p.P,dn=Math.max(s*p.P,1e-9),vth=p.U2*dn/(up+dn),rth=up*dn/(up+dn)+p.R3,isb=IS*Math.exp(-p.off/UT);
+  const st=u=>{let uce=Uc,ic=0,ib=0;
+    for(let i=0;i<8;i++){const ex=isb*(Math.exp((u+HR*(uce-9.8))/UT)-1);ib=ex/beta(ex);ic=ex*(1+uce/VA)/(1+9.8/VA)*(1-Math.exp(-uce/TAU));uce=Math.max(Uc-(ic+ib)*p.R2,0)}
+    return{ic,ib,uce}};
+  const h=u=>{const t=st(u);return vth-rth*t.ib-u-(t.ic+t.ib)*p.R2};
+  let lo=0,hi=Math.min(vth,1.2);for(let i=0;i<50;i++){const m=(lo+hi)/2;h(m)>0?lo=m:hi=m}
+  const u=(lo+hi)/2,t=st(u);return{ib:t.ib*1e6,ic:t.ic*1e3,ube:u,uce:t.uce};
+}
+function bis(fn,t){if(fn(1)<t)return null;let lo=0,hi=1;for(let i=0;i<45;i++){const m=(lo+hi)/2;fn(m)<t?lo=m:hi=m}return(lo+hi)/2}
+
+const MODES={
+ st:{T:[0,20,40,60,80,100,120,140,160],h:'IB [µA]',fm:v=>String(v),cap:'Tabelle 2.3.1: Messwerte IC = f(IB)',sch:'Schaltung Bild 2.3.5',dia:'Steuerkennlinie IC = f(IB)',B:0,
+  hint:'Stelle nacheinander die IB-Werte aus Tabelle 2.3.1 ein und lies IC ab. Danach den Schleifer zurück auf 0 drehen (Schaltung stromlos).',rows:[['IC [mA]','ic',2],['UBE [V]','ube',3]]},
+ ei:{T:[0,.5,.55,.58,.6,.62,.63],h:'UBE [V]',fm:v=>fmt(v,2),cap:'Tabelle 2.3.2: Messwerte IB = f(UBE)',sch:'Schaltung Bild 2.3.5 mit Messgeräten für IB und UBE',dia:'Eingangskennlinie IB = f(UBE)',B:0,
+  hint:'Gleiche Schaltung wie Bild 2.3.5. UBE wird direkt zwischen den Transistoranschlüssen gemessen. Stelle die UBE-Werte aus Tabelle 2.3.2 ein und lies IB ab.',rows:[['IB [µA]','ib',1]]},
+ au:{T:[0,.2,1.5,3,5,7,10,12,14],h:'UCE [V]',fm:num,cap:'Tabelle 2.3.3: Messwerte IC = f(UCE)',sch:'Schaltung Bild 2.3.6',dia:'Ausgangskennlinie IC = f(UCE)',B:1,ser:[20,40,60,80],key:'ic',dg:2,rl:'IC [mA]',
+  hint:'Stelle IB mit dem Schleifer ein (Reihe unten in der Tabelle antippen), dann nacheinander die UCE-Werte aus Tabelle 2.3.3. IB muss während der Messreihe konstant bleiben, also per Kontrollmessung nachregeln.'},
+ rk:{T:[1,2,4,6,8,10,12,14],h:'UCE [V]',fm:num,cap:'Tabelle 2.3.4: Messwerte UBE = f(UCE)',sch:'Schaltung Bild 2.3.6 mit Messgeräten für UBE und UCE',dia:'Rückwirkungskennlinie UBE = f(UCE)',B:1,ser:[20,60],key:'ube',dg:3,rl:'UBE [V]',
+  hint:'Erst IB = 20 µA mit dem Schleifer einstellen, dann UCE und UBE direkt am Transistor messen. Danach die Reihe mit IB = 60 µA wiederholen. IB muss konstant bleiben.'}
+};
+let mode='st',sk=20;
+const sel={st:1,ei:1,au:1,rk:0},D={st:[],ei:[],au:{20:[],40:[],60:[],80:[]},rk:{20:[],60:[]}};
+const S=()=>$('slider').value/1e5,Uv=()=>$('us').value/1000;
+const cur=()=>MODES[mode].B?solveB(S(),Uv()):solveA(S());
+const arr=()=>MODES[mode].ser?D[mode][sk]:D[mode];
+function msg(t,c){const m=$('msg');m.textContent=t;m.className='msg '+(c||'')}
+
+const kO=v=>v>=1000?String(+(v/1000).toFixed(2)).replace('.',',')+' kΩ':String(+v.toFixed(1)).replace('.',',')+' Ω';
+const res=`<rect class="part" x="124" y="40" width="12" height="40"/><rect class="part" x="124" y="95" width="12" height="70"/>`;
+function schA(r,s){const y=165-s*70;return `<path class="wire" d="M45 20H270V52M270 76V85L219 103M219 117L270 135V150M270 190V230H45V150M45 90V20M130 20V40M130 80V95M130 165V230M219 95V125M180 110H207"/>
+${res}<rect class="part" x="264" y="150" width="12" height="40"/><rect class="part" x="22" y="90" width="46" height="60"/>
+<text class="lbl" x="45" y="126" text-anchor="middle" font-size="18">G</text><text class="lbl" x="30" y="84">+</text><text class="lbl" x="30" y="166">−</text>
+<text class="lbl" x="74" y="60">U = ${num(p.U)} V</text>
+<polygon points="262,132 250,133 255,125" fill="var(--ink)"/>
+<polyline class="wire" style="stroke:var(--blue)" points="136,${y} 180,${y} 180,110"/><polygon points="136,${y} 146,${y-4} 146,${y+4}" fill="var(--blue)"/>
+<circle class="part" cx="270" cy="64" r="12"/><text class="lbl" x="270" y="68" text-anchor="middle" font-size="11">mA</text><text class="lbl" x="240" y="42">IC</text><text class="val" x="288" y="68">${fmt(r.ic,2)} mA</text>
+<circle class="part" cx="196" cy="110" r="12"/><text class="lbl" x="196" y="114" text-anchor="middle" font-size="11">µA</text><text class="lbl" x="188" y="90">IB</text><text class="val" x="160" y="146">${fmt(r.ib,1)} µA</text>
+<text class="lbl" x="142" y="64">R1 ${kO(p.R1)}</text><text class="lbl" x="142" y="188">P ${kO(p.P)}</text><text class="lbl" x="226" y="170">R2 ${kO(p.R2)}</text>
+<text class="lbl m" x="226" y="96">BC 140</text><text class="val" x="232" y="128">UBE ${fmt(r.ube,3)} V</text>
+<path class="wire" d="M35 236h20M39 242h12M43 248h4"/>`}
+function schB(r,s,U){const y=165-s*70;return `<path class="wire" d="M45 20H130V40M45 20V60M45 110V230H322V110M322 60V20H276V52M276 76V85L240 103M240 117L276 135V150M276 190V230M130 80V95M130 165V230M240 95V125M164 110H192M222 110H240"/>
+${res}<rect class="part" x="270" y="150" width="12" height="40"/><rect class="part" x="192" y="104" width="30" height="12"/><rect class="part" x="22" y="60" width="46" height="50"/><rect class="part" x="299" y="60" width="46" height="50"/>
+<text class="lbl" x="45" y="90" text-anchor="middle" font-size="16">G</text><text class="lbl m" x="45" y="104" text-anchor="middle" font-size="10">${num(p.U2)} V</text>
+<text class="lbl" x="322" y="90" text-anchor="middle" font-size="16">G</text><text class="lbl m" x="322" y="104" text-anchor="middle" font-size="10">${num(+U.toFixed(2))} V</text>
+<polygon points="268,132 256,133 261,125" fill="var(--ink)"/>
+<polyline class="wire" style="stroke:var(--blue)" points="136,${y} 160,${y} 160,110 164,110"/><polygon points="136,${y} 146,${y-4} 146,${y+4}" fill="var(--blue)"/>
+<circle class="part" cx="276" cy="64" r="12"/><text class="lbl" x="276" y="68" text-anchor="middle" font-size="11">mA</text><text class="val" x="258" y="68" text-anchor="end">${fmt(r.ic,2)} mA</text>
+<circle class="part" cx="178" cy="110" r="11"/><text class="lbl" x="178" y="114" text-anchor="middle" font-size="10">µA</text><text class="val" x="146" y="92">IB ${fmt(r.ib,1)} µA</text>
+<text class="lbl" x="142" y="64">R1 ${kO(p.R1)}</text><text class="lbl" x="142" y="188">P ${kO(p.P)}</text><text class="lbl" x="196" y="132">R3 ${kO(p.R3)}</text><text class="lbl" x="232" y="170">R2 ${kO(p.R2)}</text>
+<text class="lbl m" x="206" y="46">BC 140</text><text class="val" x="196" y="206">UCE ${fmt(r.uce,2)} V</text><text class="val" x="196" y="222">UBE ${fmt(r.ube,3)} V</text>
+<path class="wire" d="M170 236h20M174 242h12M178 248h4"/>`}
+
+function nice(m){if(!(m>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(m))),f=m/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+const COL={20:'var(--red)',40:'var(--blue)',60:'var(--ok)',80:'var(--gold)'};
+function plot(el,sers,xl,yl,o){
+  const L=48,R=14,T=12,B=34,W=340,H=240,pw=W-L-R,ph=H-T-B,y0=o.y0||0;
+  let mx=o.mx,my=o.my;sers.forEach(s=>s.pts.forEach(q=>{mx=Math.max(mx,q[0]);my=Math.max(my,q[1])}));mx=Math.max(mx,o.cur[0]);my=Math.max(my,o.cur[1]);
+  const sx=nice(mx/8),sy=nice((my-y0)/8),xm=Math.ceil(mx/sx-1e-9)*sx,ym=y0+Math.ceil((my-y0)/sy-1e-9)*sy;
+  const X=v=>L+v/xm*pw,Y=v=>T+ph-(v-y0)/(ym-y0)*ph,f=v=>String(+v.toFixed(3)).replace('.',',');
+  let s='';
+  for(let v=0;v<=xm+1e-9;v+=sx)s+=`<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${T+ph}" stroke="var(--grid)"/><text class="lbl m" x="${X(v)}" y="${H-18}" text-anchor="middle" font-size="10">${f(v)}</text>`;
+  for(let v=y0;v<=ym+1e-9;v+=sy)s+=`<line x1="${L}" y1="${Y(v)}" x2="${L+pw}" y2="${Y(v)}" stroke="var(--grid)"/><text class="lbl m" x="${L-6}" y="${Y(v)+3}" text-anchor="end" font-size="10">${f(v)}</text>`;
+  s+=`<path class="wire" d="M${L} ${T}V${T+ph}H${L+pw}"/><text class="lbl m" x="${L+pw}" y="${H-3}" text-anchor="end" font-size="11">${xl}</text><text class="lbl m" x="${L+4}" y="${T+10}" font-size="11">${yl}</text>`;
+  sers.forEach(q=>{if(q.pts.length>1)s+=`<polyline fill="none" stroke="${q.c}" stroke-width="1.5" points="${q.pts.map(a=>X(a[0])+','+Y(a[1])).join(' ')}"/>`;
+    q.pts.forEach(a=>s+=`<circle cx="${X(a[0])}" cy="${Y(a[1])}" r="3.5" fill="${q.c}"/>`);
+    if(q.n&&q.pts.length){const a=q.pts[q.pts.length-1];s+=`<text x="${Math.min(X(a[0])-2,L+pw-34)}" y="${Y(a[1])-7}" font-size="10" style="fill:${q.c}">${q.n}</text>`}});
+  s+=`<circle cx="${X(o.cur[0])}" cy="${Y(o.cur[1])}" r="6" fill="none" stroke="var(--blue)" stroke-width="2"/>`;
+  el.innerHTML=s;
+}
+const pts=(a,f)=>Object.values(a).filter(Boolean).map(f).sort((u,v)=>u[0]-v[0]);
+
+/* Vierquadrantenfeld wie Bild 2.3.7 */
+function quad(){
+  const c=21,L=32,Tt=14,x0=L+8*c,y0=Tt+8*c,R=L+15*c,B=Tt+15*c;
+  const XI=v=>x0-v/20*c,XU=v=>x0+v/2*c,YC=v=>y0-v/4*c,YB=v=>y0+v/.1*c;
+  let s='';
+  for(let i=0;i<=15;i++)s+=`<line x1="${L+i*c}" y1="${Tt}" x2="${L+i*c}" y2="${B}" stroke="var(--grid)"/><line x1="${L}" y1="${Tt+i*c}" x2="${R}" y2="${Tt+i*c}" stroke="var(--grid)"/>`;
+  s+=`<path class="wire" d="M${x0} ${Tt}V${B}M${L} ${y0}H${R}"/>`;
+  const tx=(x,y,t,a)=>`<text class="lbl m" x="${x}" y="${y}" text-anchor="${a||'middle'}" font-size="8">${t}</text>`;
+  for(let i=0;i<=8;i++)s+=tx(L+i*c,B+11,160-i*20);
+  for(let i=1;i<=7;i++)s+=tx(x0+i*c,B+11,i*2);
+  for(let i=0;i<=7;i++)s+=tx(L-3,Tt+i*c+3,32-4*i,'end');
+  s+=tx(L-3,y0+3,0,'end');
+  for(let i=1;i<=7;i++)s+=tx(L-3,y0+i*c+3,String(i/10).replace('.',','),'end');
+  s+=`<text class="lbl m" x="${x0+4}" y="${Tt+9}" font-size="9">IC [mA]</text><text class="lbl m" x="${R-2}" y="${y0-4}" text-anchor="end" font-size="9">UCE [V]</text><text class="lbl m" x="${L+2}" y="${y0-4}" font-size="9">IB [µA]</text><text class="lbl m" x="${x0+4}" y="${B-3}" font-size="9">UBE [V]</text>`;
+  const line=(P,col,n)=>{let o='';if(!P.length)return o;if(P.length>1)o+=`<polyline fill="none" stroke="${col}" stroke-width="1.4" points="${P.map(a=>a.join(',')).join(' ')}"/>`;
+    P.forEach(a=>o+=`<circle cx="${a[0]}" cy="${a[1]}" r="2.6" fill="${col}"/>`);
+    if(n){const a=P[P.length-1];o+=`<text x="${a[0]-34}" y="${a[1]-5}" font-size="8" style="fill:${col}">${n}</text>`}return o};
+  const sorted=(A,fx,fy)=>A.filter(Boolean).map(d=>[fx(d),fy(d)]).sort((a,b)=>a[0]-b[0]);
+  s+=line(sorted(D.st,d=>XI(d.ib),d=>YC(d.ic)).reverse(),'var(--ink)');
+  s+=line(sorted(D.ei,d=>XI(d.ib),d=>YB(d.ube)).reverse(),'var(--ink)');
+  Object.keys(D.au).forEach(k=>s+=line(sorted(D.au[k],d=>XU(d.uce),d=>YC(d.ic)),COL[k],'IB = '+k+' µA'));
+  Object.keys(D.rk).forEach(k=>s+=line(sorted(D.rk[k],d=>XU(d.uce),d=>YB(d.ube)),COL[k],'IB = '+k+' µA'));
+  $('quad').innerHTML=s;
+}
+
+function draw(){
+  const s=S(),U=Uv(),r=cur(),c=MODES[mode];
+  $('mIB').textContent=fmt(r.ib,1);$('mIC').textContent=fmt(r.ic,2);$('mUBE').textContent=fmt(r.ube,3);$('mUCE').textContent=fmt(r.uce,2);
+  $('sp').textContent=fmt(s*100,2)+' %';$('uv').textContent=fmt(U,2)+' V';
+  $('sch').innerHTML=c.B?schB(r,s,U):schA(r,s);
+  if(mode==='st')plot($('dia'),[{c:'var(--red)',pts:pts(D.st,d=>[d.ib,d.ic])}],'IB [µA]','IC [mA]',{mx:160,my:30,cur:[r.ib,r.ic]});
+  else if(mode==='ei')plot($('dia'),[{c:'var(--red)',pts:pts(D.ei,d=>[d.ube,d.ib])}],'UBE [V]','IB [µA]',{mx:.7,my:160,cur:[r.ube,r.ib]});
+  else if(mode==='au')plot($('dia'),Object.keys(D.au).map(k=>({c:COL[k],n:k+' µA',pts:pts(D.au[k],d=>[d.uce,d.ic])})),'UCE [V]','IC [mA]',{mx:14,my:12,cur:[r.uce,r.ic]});
+  else plot($('dia'),Object.keys(D.rk).map(k=>({c:COL[k],n:k+' µA',pts:pts(D.rk[k],d=>[d.uce,d.ube])})),'UCE [V]','UBE [V]',{mx:14,my:.7,y0:.5,cur:[r.uce,Math.max(r.ube,.5)]});
+  quad();
+}
+function table(){
+  const m=MODES[mode],ci=sel[mode];
+  let h=`<tr><th scope="row">${m.h}</th>`+m.T.map((t,i)=>`<th class="${i===ci?'sel':''}"><button data-i="${i}" aria-pressed="${i===ci}">${m.fm(t)}</button></th>`).join('')+'</tr>';
+  if(m.ser)m.ser.forEach(k=>{h+=`<tr><th scope="row"><button data-k="${k}" aria-pressed="${k===sk}">${m.rl}<br>IB = ${k} µA</button></th>`+m.T.map((t,i)=>{const d=D[mode][k][i];return`<td class="${k===sk&&i===ci?'cell':''}">${d?fmt(d[m.key],m.dg):''}</td>`}).join('')+'</tr>'});
+  else m.rows.forEach(([n,k,dg])=>{h+=`<tr><th scope="row">${n}</th>`+m.T.map((t,i)=>`<td>${D[mode][i]?fmt(D[mode][i][k],dg):''}</td>`).join('')+'</tr>'});
+  $('tab').innerHTML=h;
+  $('tab').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{sel[mode]=+b.dataset.i;table();msg(`Ziel: ${m.h.split(' ')[0]} = ${m.fm(m.T[sel[mode]])}. „Auf Zielwert einstellen“ drücken oder von Hand einstellen.`)});
+  $('tab').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{sk=+b.dataset.k;table();msg(`Reihe IB = ${sk} µA gewählt.`)});
+  $('h-tab').textContent=m.cap;
+  $('tabhint').textContent=m.ser?'Spalte antippen, um UCE zu wählen, und links die Reihe (IB) auswählen.':'Spalte antippen, um den Zielwert zu wählen.';
+  draw();
+}
+function setTgt(i){
+  const T=MODES[mode].T[i];let s;
+  if(mode==='st')s=bis(x=>solveA(x).ib,T);
+  else if(mode==='ei')s=bis(x=>solveA(x).ube,T);
+  else{let U=T;s=0;
+    for(let k=0;k<5;k++){s=bis(x=>solveB(x,U).ib,sk);if(s===null)return false;const r=solveB(s,U);U=Math.max(T+(r.ic*1e-3+r.ib*1e-6)*p.R2,0)}
+    if(U>15)return false;$('us').value=Math.round(U*1000)}
+  if(s===null)return false;$('slider').value=Math.round(s*1e5);return true;
+}
+function take(i,force){
+  const r=cur(),T=MODES[mode].T[i];
+  if(!force){
+    if(mode==='st'&&Math.abs(r.ib-T)>2.5)return`IB ist ${fmt(r.ib,1)} µA, gefordert sind ${T} µA. Schleifer nachstellen.`;
+    if(mode==='ei'&&Math.abs(r.ube-T)>0.003)return`UBE ist ${fmt(r.ube,3)} V, gefordert sind ${fmt(T,2)} V. Schleifer nachstellen.`;
+    if(MODES[mode].B){if(Math.abs(r.ib-sk)>2.5)return`IB ist ${fmt(r.ib,1)} µA, gefordert sind ${sk} µA. Schleifer nachstellen.`;
+      if(Math.abs(r.uce-T)>0.03)return`UCE ist ${fmt(r.uce,2)} V, gefordert sind ${num(T)} V. Spannung U nachstellen.`}
+  }
+  arr()[i]=r;return null;
+}
+function setMode(m){
+  mode=m;const c=MODES[m];sk=c.ser?c.ser[0]:20;
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
+  $('h-sch').textContent=c.sch;$('h-dia').textContent=c.dia;$('hint').textContent=c.hint;$('uWrap').hidden=!c.B;
+  $('slider').value=0;$('us').value=0;msg('');table();
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('slider').oninput=draw;$('us').oninput=draw;
+$('bZero').onclick=()=>{$('slider').value=0;if(MODES[mode].B)$('us').value=0;draw();msg('Schleifer auf 0, Schaltung stromlos.')};
+$('bAuto').onclick=()=>{
+  if(setTgt(sel[mode])){draw();msg('Eingestellt. Jetzt den Messwert übernehmen.','ok')}else{draw();msg('Dieser Zielwert ist mit den aktuellen Bauteilwerten nicht erreichbar.','err')}};
+$('bTake').onclick=()=>{const i=sel[mode],e=take(i);
+  if(e){msg(e,'err');return}
+  const n=MODES[mode].T.length;if(i<n-1)sel[mode]=i+1;
+  if(!MODES[mode].B)$('slider').value=0;
+  table();msg(i<n-1?'Messwert übernommen. Weiter mit der nächsten Spalte.':'Letzte Spalte übernommen.','ok');
+};
+$('bAll').onclick=()=>{
+  const m=MODES[mode],run=()=>{m.T.forEach((t,i)=>{if(setTgt(i))take(i,true)})};
+  if(m.ser){m.ser.forEach(k=>{sk=k;run()});sk=m.ser[0];$('us').value=0}else run();
+  $('slider').value=0;table();msg('Alle Spalten gemessen.','ok');
+};
+$('bClr').onclick=()=>{const m=MODES[mode];if(m.ser)m.ser.forEach(k=>D[mode][k]=[]);else D[mode]=[];sel[mode]=m.ser&&mode==='rk'?0:1;$('slider').value=0;$('us').value=0;table();msg('Tabelle geleert.')};
+['pU','pU2','pR1','pP','pR2','pR3','pV','pOff'].forEach(id=>$(id).oninput=()=>{readPar();draw()});
+readPar();setMode('st');
+</script>
+</body>
+</html>
